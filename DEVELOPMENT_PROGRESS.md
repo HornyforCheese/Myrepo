@@ -4,6 +4,8 @@
 
 ## Ask AI follow-up — 2026-11-30
 
+Executed `tests/avatar-browser-check.mjs` in real Chromium: PASS for enable/disable, reduced-motion changes, scroll-out pause, scroll-in recovery and explicit visibility recovery. The test mounts the actual PirateAvatar React component; it does not certify the full application or Windows playback performance. An image-editing candidate sprite sheet was generated and visually reviewed, then rejected because pixels and character details changed outside the permitted face regions. It is not bundled. Live provider tests remain blocked by missing test credentials; no token or credential values were searched or printed.
+
 Titles Only now starts independent requests, hides conversation role labels and web-reference links, and uses Search titles/Clear results/Retry search controls. Changing modes clears failed-request state, partial text and drafts. Clearing results also clears failed requests. Reduced-motion preferences now disable timer-driven blinking and react to preference changes at runtime.
 
 Outstanding acceptance remains explicit: precise artist-reviewed avatar frames have not replaced the CSS facial overlays; normal/enlarged Windows rendering and playback performance have not been visually measured; live OpenRouter/Groq/Gemini calls require configured test credentials; profile and backup/restore behavior needs UI verification. Existing automated tests establish transport and resolver behavior, not those manual acceptance items.
