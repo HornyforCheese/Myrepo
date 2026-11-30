@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - mutiny-media-windows-1.0.1
+      - codex/windows-engine-integration
   workflow_dispatch:
     inputs:
       publish_existing:
@@ -244,6 +245,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish signed Mutiny testing update
+        if: github.ref == 'refs/heads/mutiny-media-windows-1.0.1'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
