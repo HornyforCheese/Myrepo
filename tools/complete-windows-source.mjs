@@ -2,6 +2,7 @@
 /** Complete missing 1.0.1 overlay contracts using existing stores and public API adapters. */
 import fs from 'node:fs';
 import { sameSourceContent } from './source-content-compat.mjs';
+import { integrateCloudstreamLifecycle } from './integrate-cloudstream-lifecycle.mjs';
 import { brandSplitWordmarks } from './split-wordmark-compat.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -318,6 +319,7 @@ for (const [file, text] of writes) {
 console.log(`Completed Windows 1.0.1 source contracts (${writes.size} files).`);
 
 integrateAiServices(root);
+integrateCloudstreamLifecycle(root);
 
 // The welcome is silent; do not bundle the unused voice clip.
 fs.rmSync(path.join(root, "public/mutiny-ahoy.mp3"), { force: true });
