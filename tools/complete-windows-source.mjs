@@ -2,6 +2,7 @@
 /** Complete missing 1.0.1 overlay contracts using existing stores and public API adapters. */
 import fs from 'node:fs';
 import { sameSourceContent } from './source-content-compat.mjs';
+import { brandSplitWordmarks } from './split-wordmark-compat.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { integrateThemeBranding } from './integrate-theme-branding.mjs';
@@ -13,6 +14,15 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const config = JSON.parse(fs.readFileSync(path.join(root, 'src-tauri/tauri.conf.json'), 'utf8'));
 if (pkg.name !== 'mutiny-media' || pkg.version !== '1.0.1' || config.identifier !== 'app.mutiny.media') throw Error('Expected customized Windows 1.0.1');
 const writes = new Map();
+for (const relative of ['src/chrome/sidebar.tsx', 'src/chrome/dracula-sidebar.tsx', 'src/components/onboarding/welcome-step.tsx', 'src/components/onboarding/splash-step.tsx', 'src/components/error-view.tsx']) {
+  const file = path.join(root, relative);
+  const before = fs.readFileSync(file, 'utf8');
+  let after = brandSplitWordmarks(before);
+  if (/src\/chrome\//.test(relative)) after = after.replaceAll('text-[44px]', 'text-[24px]').replaceAll('text-[42px]', 'text-[24px]').replaceAll('text-[40px]', 'text-[24px]');
+  if (relative.endsWith('welcome-step.tsx')) after = after.replaceAll('text-[44px]', 'text-[32px]');
+  if (relative.endsWith('splash-step.tsx')) after = after.replaceAll('text-[88px]', 'text-[48px]');
+  if (after !== before) writes.set(file, after);
+}
 for (const [relative, rewrite] of [
   ['src/views/big-picture/bp-intro.tsx', brandBigPictureIntro],
   ['index-tv.html', brandBigPictureBoot],
