@@ -2,6 +2,12 @@
 
 ## Scope
 
+## Ask AI follow-up — 2026-11-30
+
+Titles Only now starts independent requests, hides conversation role labels and web-reference links, and uses Search titles/Clear results/Retry search controls. Changing modes clears failed-request state, partial text and drafts. Clearing results also clears failed requests. Reduced-motion preferences now disable timer-driven blinking and react to preference changes at runtime.
+
+Outstanding acceptance remains explicit: precise artist-reviewed avatar frames have not replaced the CSS facial overlays; normal/enlarged Windows rendering and playback performance have not been visually measured; live OpenRouter/Groq/Gemini calls require configured test credentials; profile and backup/restore behavior needs UI verification. Existing automated tests establish transport and resolver behavior, not those manual acceptance items.
+
 ## Current installer preparation
 
 Retry now retains the actual failed question. Chat displays decoded answer text during SSE delivery. Avatar activity uses IntersectionObserver to stop outside the visible scroll area. Animation preference now belongs to the main Settings type/defaults/loader and is shared by Ask AI and AI settings. The earlier manual Cloudflare, compatibility-frame and title-bar-safe Source Deck changes are included in this checkpoint. The Cloudflare integration script syntax has been repaired and its guarded patches applied successfully to the complete checkout. Verification completion requires a clearance cookie rather than merely loading a page.

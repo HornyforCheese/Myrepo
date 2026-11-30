@@ -11,6 +11,13 @@ export function PirateAvatar({
   enabled: boolean;
 }) {
   const [blink, setBlink] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () => setReducedMotion(query.matches);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
   const root = useRef<HTMLDivElement>(null);
   const [inViewport, setInViewport] = useState(false);
   useEffect(() => {
@@ -26,7 +33,7 @@ export function PirateAvatar({
     document.addEventListener("visibilitychange", change);
     return () => document.removeEventListener("visibilitychange", change);
   }, []);
-  const active = visible && foreground && inViewport && enabled;
+  const active = visible && foreground && inViewport && enabled && !reducedMotion;
   useEffect(() => {
     if (!active) {
       setBlink(false);

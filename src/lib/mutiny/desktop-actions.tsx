@@ -118,6 +118,7 @@ function RecommendationChat({
     [],
   );
   const [mode, setMode] = useState<"titles" | "chat" | null>(null);
+  useEffect(() => { setFailedRequest(null); setPartialAnswer(""); setDraft(""); }, [mode]);
   const [editingKey, setEditingKey] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
@@ -165,7 +166,7 @@ function RecommendationChat({
     const content = retry ? retry[retry.length - 1]?.content : draft.trim();
     if (!content || !key || !model || pending.current) return;
 
-    const next: Message[] = retry ?? [...messages, { role: "user", content }];
+    const next: Message[] = retry ?? [...(mode === "titles" ? [] : messages), { role: "user", content }];
     const controller = new AbortController();
     pending.current = controller;
     setMessages(next);
@@ -431,9 +432,9 @@ function RecommendationChat({
                 key={index}
                 className={`mb-3 whitespace-pre-wrap break-words rounded-lg p-3 ${message.role === "user" ? "bg-accent/15" : "bg-elevated"}`}
               >
-                <p className="mb-1 text-xs font-semibold">
+                {mode === "chat" && <p className="mb-1 text-xs font-semibold">
                   {message.role === "user" ? "You" : "Mutiny Media"}
-                </p>
+                </p>}
                 {mode !== "titles" && message.content}
                 {mode === "chat" && message.role === "assistant" && (
                   <button
@@ -456,7 +457,7 @@ function RecommendationChat({
                 {!!message.matches?.length && (
                   <AiResultList results={message.matches} onClose={closeChat} />
                 )}
-                {!!message.sources?.length && (
+                {mode === "chat" && !!message.sources?.length && (
                   <div className="mt-2 flex flex-wrap gap-2 whitespace-normal">
                     {message.sources.map((source, i) => (
                       <button
@@ -552,7 +553,7 @@ function RecommendationChat({
                 className={actionStyle}
                 disabled={!model || busy || !draft.trim()}
               >
-                Send
+                {mode === "titles" ? "Search titles" : "Send"}
               </button>
               {busy && (
                 <button
@@ -573,11 +574,12 @@ function RecommendationChat({
                 disabled={busy || !messages.length}
                 onClick={() => {
                   setMessages([]);
+                  setFailedRequest(null);
                   setDraft("");
                   setError("");
                 }}
               >
-                New chat
+                {mode === "titles" ? "Clear results" : "New chat"}
               </button>
               <button
                 type="button"
@@ -595,7 +597,7 @@ function RecommendationChat({
                   if (index >= 0) void send(undefined, messages.slice(0, index + 1));
                 }}
               >
-                Retry response
+                {mode === "titles" ? "Retry search" : "Retry response"}
               </button>
             </form>
           )}
