@@ -17,7 +17,8 @@ export async function combinedAccountAddons(enabled?: boolean): Promise<Addon[]>
     import("@/lib/nuvio/nuvio-client"), import("@/lib/nuvio/nuvio-sync"),
   ]);
   const key = readPrimaryStremioSession()?.authKey;
-  const nuvioProfile = nuvio.isNuvioSignedIn() ? nuvio.loadNuvioState().activeProfileIndex || 1 : null;
+  const nuvioAccount = nuvio.getNuvioAccountId();
+  const nuvioProfile = nuvioAccount && nuvio.isNuvioSignedIn() ? nuvio.loadNuvioState().activeProfileIndex || 1 : null;
   const [stremio, items] = await Promise.all([
     key ? userAddons(key).catch(() => [] as Addon[]) : Promise.resolve([] as Addon[]),
     nuvioProfile === null ? Promise.resolve([]) : sync.pullAddonsFromNuvio(`nuvio-${nuvioProfile}`).catch(() => []),
@@ -36,6 +37,7 @@ export async function combinedAccountAddons(enabled?: boolean): Promise<Addon[]>
   }));
   const sameStremioSession = key === readPrimaryStremioSession()?.authKey;
   const sameNuvioProfile = nuvioProfile !== null && nuvio.isNuvioSignedIn() &&
+    nuvio.getNuvioAccountId() === nuvioAccount &&
     (nuvio.loadNuvioState().activeProfileIndex || 1) === nuvioProfile;
   const enabledAddons = filterEnabled([
     ...(sameStremioSession ? stremio : []),

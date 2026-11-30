@@ -299,7 +299,198 @@ patch('src/lib/addons.ts', 'const combined = await combinedAccountAddons();', [
   ['export async function gatherCatalogAddons(authKey: string | null): Promise<Addon[]> {', 'export async function gatherCatalogAddons(authKey: string | null): Promise<Addon[]> {\n  const { combinedAccountAddons } = await import("@/lib/mutiny/combined-addons");\n  const combined = await combinedAccountAddons();'],
   ['return [...stremio, ...localFull.filter((a): a is Addon => a != null)];', 'return [...stremio, ...localFull.filter((a): a is Addon => a != null), ...combined]\n    .filter((addon, index, all) => all.findIndex(other => other.transportUrl === addon.transportUrl) === index);'],
 ]);
-for (const relative of ['src/lib/mutiny/live-web.ts', 'src/lib/mutiny/combined-addons.ts', 'src/themes/midnight/midnight-preset.ts', 'src/assets/ai-logos/keenable.png', 'src/lib/mutiny/openrouter-error.ts', 'src/lib/mutiny/theme-branding.ts', 'src/lib/mutiny/ai-services.ts', 'src/lib/mutiny/use-ai-models.ts', 'src/lib/mutiny/ai-provider-settings.tsx', 'src/lib/mutiny/local-video.ts', 'src/lib/mutiny/desktop-media-actions.tsx', 'src/lib/mutiny/cloudflare-manual-tab.tsx', 'src/lib/mutiny/interface-polish.css']) {
+patch('src/lib/search-addons.ts', 'import { addonCatalogSearchUrl }', [
+  ['import { safeFetch } from "./safe-fetch";', 'import { safeFetch } from "./safe-fetch";\nimport { addonCatalogSearchUrl } from "./mutiny/addon-catalog-url";'],
+  ['      const base = addon.transportUrl.replace(/\\/manifest\\.json$/, "");\n      const url = `${base}/catalog/${type}/${id}/search=${encodeURIComponent(q)}.json`;', '      const url = addonCatalogSearchUrl(addon.transportUrl, type, id, q);'],
+  ['      const base = origin.base;\n', ''],
+  ['          const url = `${base}/catalog/${type}/${id}/search=${encodeURIComponent(q)}.json`;', '          const url = addonCatalogSearchUrl(addon.transportUrl, type, id, q);'],
+]);
+patch('src/lib/addons.ts', 'import { addonResourceUrl }', [
+  ['import { fetchManifestAt, filterEnabled, loadInstalled } from "./addon-store";',
+   'import { fetchManifestAt, filterEnabled, loadInstalled } from "./addon-store";\nimport { addonResourceUrl } from "./mutiny/addon-catalog-url";'],
+  ['  if (extras.length === 0) return `${base}/catalog/${cat.type}/${cat.id}.json`;\n  const parts = extras.map((e) => `${encodeURIComponent(e.name)}=${encodeURIComponent(e.value)}`);\n  return `${base}/catalog/${cat.type}/${cat.id}/${parts.join("&")}.json`;',
+   '  return addonResourceUrl(base, "catalog", cat.type, cat.id, extras);'],
+  ['  const res = await fetchWithTimeout(`${base}/meta/${type}/${encodeURIComponent(id)}.json`);',
+   '  const res = await fetchWithTimeout(addonResourceUrl(base, "meta", type, id));'],
+  ['  const parts: string[] = [];\n  for (const e of extras ?? []) parts.push(`${encodeURIComponent(e.name)}=${encodeURIComponent(e.value)}`);\n  if (skip > 0) parts.push(`skip=${skip}`);\n  const seg = parts.length ? `/${parts.join("&")}` : "";\n  const res = await fetchWithTimeout(`${base}/catalog/${type}/${id}${seg}.json`);',
+   '  const parts = [...(extras ?? [])];\n  if (skip > 0) parts.push({ name: "skip", value: String(skip) });\n  const res = await fetchWithTimeout(addonResourceUrl(base, "catalog", type, id, parts));'],
+]);
+patch('src/lib/streams/addons.ts', 'import { addonResourceUrl }', [
+  ['import type { Addon } from "@/lib/addons";',
+   'import type { Addon } from "@/lib/addons";\nimport { addonResourceUrl } from "@/lib/mutiny/addon-catalog-url";'],
+  ['    const url = `${base}/stream/${t}/${id}.json`;\n', ''],
+  ['      const res = await doFetch(url, {', '      const url = addonResourceUrl(addon.transportUrl, "stream", t, id);\n      const res = await doFetch(url, {'],
+]);
+patch('src/lib/search-addons.ts', '  signal?: AbortSignal,', [
+  ['  query: string,\n): Promise<{ movies:', '  query: string,\n  signal?: AbortSignal,\n): Promise<{ movies:'],
+  ['\n      const res = await safeFetch(url, { headers: { Accept: "application/json" } });', '\n      const res = await safeFetch(url, { signal, headers: { Accept: "application/json" } });'],
+  ['  onQuery?: (query: AddonQuery) => void,', '  onQuery?: (query: AddonQuery) => void,\n  signal?: AbortSignal,'],
+  ['\n              const res = await safeFetch(url, { headers: { Accept: "application/json" } });', '\n              if (signal?.aborted) return null;\n              const res = await safeFetch(url, { signal, headers: { Accept: "application/json" } });'],
+]);
+patch('src/lib/search-context.tsx', 'const addonRevisionRef = useRef(0);', [
+  ['import { useAuth } from "@/lib/auth";', 'import { useAuth } from "@/lib/auth";\nimport { loadNuvioState } from "@/lib/nuvio/nuvio-client";'],
+  [`  const addonsRef = useRef<{ key: string | null; addons: Addon[] } | null>(null);
+  const ensureAddons = useCallback(async (): Promise<Addon[]> => {
+    if (addonsRef.current && addonsRef.current.key === authKey) return addonsRef.current.addons;
+    const a = await gatherCatalogAddons(authKey).catch(() => [] as Addon[]);
+    addonsRef.current = { key: authKey, addons: a };
+    return a;
+  }, [authKey]);
+
+  useEffect(() => {
+    const onAddonsChanged = () => {
+      addonsRef.current = null;
+    };
+    window.addEventListener("harbor:addons-changed", onAddonsChanged);
+    return () => window.removeEventListener("harbor:addons-changed", onAddonsChanged);
+  }, []);`, `  const [addonRevision, setAddonRevision] = useState(0);
+  const addonRevisionRef = useRef(0);
+  const addonsRef = useRef<{ key: string | null; revision: number; addons: Addon[] } | null>(null);
+  const combinedAddons = settings.nuvioAddonMode === "combined";
+  const ensureAddons = useCallback(async (): Promise<Addon[]> => {
+    const cached = addonsRef.current;
+    if (!combinedAddons && cached?.key === authKey && cached.revision === addonRevision) return cached.addons;
+    const addons = await gatherCatalogAddons(authKey).catch(() => [] as Addon[]);
+    if (addonRevisionRef.current !== addonRevision) return [];
+    if (!combinedAddons) addonsRef.current = { key: authKey, revision: addonRevision, addons };
+    return addons;
+  }, [authKey, combinedAddons, addonRevision]);
+
+  useEffect(() => {
+    const invalidateAddons = () => {
+      addonsRef.current = null;
+      addonRevisionRef.current += 1;
+      setAddonRevision(addonRevisionRef.current);
+    };
+    const profileKey = () => {
+      const state = loadNuvioState();
+      return state.session?.user?.id ? [state.session.user.id, state.activeProfileIndex].join(":") : null;
+    };
+    let profile = profileKey();
+    const onNuvioStateChanged = () => {
+      const current = profileKey();
+      if (current === profile) return;
+      profile = current;
+      invalidateAddons();
+    };
+    window.addEventListener("harbor:addons-changed", invalidateAddons);
+    if (combinedAddons) {
+      window.addEventListener("harbor:nuvio-state-changed", onNuvioStateChanged);
+      window.addEventListener("harbor:nuvio-profile-changed", invalidateAddons);
+    }
+    return () => {
+      window.removeEventListener("harbor:addons-changed", invalidateAddons);
+      window.removeEventListener("harbor:nuvio-state-changed", onNuvioStateChanged);
+      window.removeEventListener("harbor:nuvio-profile-changed", invalidateAddons);
+    };
+  }, [combinedAddons]);`],
+  ['    settings.pluginsOutsideTab,\n    authKey,', '    settings.pluginsOutsideTab,\n    ensureAddons,'],
+]);
+patch('src/lib/search-context.tsx', 'const addonSearch = new AbortController();', [
+  ['    setStatus("typing");\n    const animeAllowed', '    setStatus("typing");\n    const addonSearch = new AbortController();\n    const animeAllowed'],
+  ['addonsP.then((a) => searchAddonCatalogs(a, trimmed))', 'addonsP.then((a) => searchAddonCatalogs(a, trimmed, addonSearch.signal))'],
+  ['              setAddonQueries((prev) => upsertAddonQuery(prev, { ...q, metas }));\n            },', '              setAddonQueries((prev) => upsertAddonQuery(prev, { ...q, metas }));\n            },\n            addonSearch.signal,'],
+  ['    return () => {\n      if (debounceRef.current)', '    return () => {\n      addonSearch.abort();\n      if (debounceRef.current)'],
+]);
+patch('src/lib/nuvio/nuvio-client.ts', 'let pendingRefresh:', [
+  ['export async function refreshNuvioSession(): Promise<NuvioSession | null> {\n  const state = loadNuvioState();\n  if (!state.session?.refresh_token) return null;\n  const initialRefreshToken = state.session.refresh_token;\n  const initialUserId = state.session.user?.id;',
+   `let pendingRefresh: { token: string; promise: Promise<NuvioSession | null> } | null = null;
+
+export async function refreshNuvioSession(): Promise<NuvioSession | null> {
+  const session = loadNuvioState().session;
+  if (!session?.refresh_token) return null;
+  if (pendingRefresh?.token === session.refresh_token) return pendingRefresh.promise;
+  const promise = requestNuvioRefresh(session).finally(() => {
+    if (pendingRefresh?.promise === promise) pendingRefresh = null;
+  });
+  pendingRefresh = { token: session.refresh_token, promise };
+  return promise;
+}
+
+async function requestNuvioRefresh(session: NuvioSession): Promise<NuvioSession | null> {
+  const initialRefreshToken = session.refresh_token;
+  const initialUserId = session.user?.id;`],
+  ['    const nowSec = Math.floor(Date.now() / 1000);\n    const refreshed: NuvioSession = {',
+   '    if (typeof data.access_token !== "string" || !data.access_token) return null;\n    const nowSec = Math.floor(Date.now() / 1000);\n    const refreshed: NuvioSession = {'],
+  ['user: (data.user as NuvioSession["user"]) || state.session.user,',
+   'user: (data.user as NuvioSession["user"]) || session.user,'],
+  ['  let state = loadNuvioState();\n  let session = state.session;',
+   `  const url = new URL(endpoint, NUVIO_DEFAULT_API);
+  if (url.origin !== NUVIO_DEFAULT_API || url.username || url.password) {
+    throw new Error("Invalid Nuvio service URL");
+  }
+  const startingSession = loadNuvioState().session;
+  const checkAccount = () => {
+    const current = loadNuvioState().session;
+    const matches = startingSession?.user?.id
+      ? current?.user?.id === startingSession.user.id
+      : current?.access_token === startingSession?.access_token;
+    if (!matches) throw new DOMException("Nuvio account changed", "AbortError");
+    return current;
+  };
+  let session = startingSession;`],
+  ['      const refreshed = await refreshNuvioSession();\n      if (refreshed) session = refreshed;',
+   '      await refreshNuvioSession();\n      session = checkAccount();'],
+  ['  const url = endpoint.startsWith("http") ? endpoint : `${NUVIO_DEFAULT_API}${endpoint}`;\n', ''],
+  ['  let res = await fetch(url, { ...options, headers });\n\n  if (res.status === 401 && session?.refresh_token) {',
+   '  let res = await fetch(url.href, { ...options, headers, redirect: "error" });\n  const current = checkAccount();\n\n  if (res.status === 401 && session?.refresh_token) {'],
+  ['    const refreshed = await refreshNuvioSession();\n    if (refreshed?.access_token) {\n      headers.set("Authorization", `Bearer ${refreshed.access_token}`);\n      res = await fetch(url, { ...options, headers });\n    }',
+   `    if (current?.access_token === session.access_token) await refreshNuvioSession();
+    const refreshed = checkAccount();
+    if (refreshed?.access_token && refreshed.access_token !== session.access_token) {
+      headers.set("Authorization", "Bearer " + refreshed.access_token);
+      res = await fetch(url.href, { ...options, headers, redirect: "error" });
+      checkAccount();
+    }`],
+]);
+patch('android-extension-compat/src/host/ExtensionArchive.kt', 'private const val MAX_DEX_BYTES', [
+  ['    fun read(file: File): OpenArchive {\n        if (!file.isFile) throw ExtensionFormatException("not a file: $file")',
+   `    private const val MAX_ARCHIVE_BYTES = 16L * 1024 * 1024
+    private const val MAX_MANIFEST_BYTES = 256 * 1024
+    private const val MAX_DEX_BYTES = 64 * 1024 * 1024
+    private const val MAX_ENTRIES = 4096
+    private const val MAX_DEX_UNITS = 32
+
+    fun checkFileSize(file: File) {
+        if (!file.isFile || file.length() !in 1..MAX_ARCHIVE_BYTES) {
+            throw ExtensionFormatException("extension must be a nonempty file of at most 16 MiB")
+        }
+    }
+
+    fun read(file: File): OpenArchive {
+        checkFileSize(file)`],
+  ['            val manifest = readManifest(zip, file)\n            val units = dexEntries(zip).map { entry -> zip.getInputStream(entry).use(InputStream::readBytes) }',
+   `            if (zip.size() > MAX_ENTRIES) throw ExtensionFormatException("extension has too many ZIP entries")
+            val manifest = readManifest(zip, file)
+            val dex = dexEntries(zip)
+            if (dex.size > MAX_DEX_UNITS) throw ExtensionFormatException("extension has too many DEX units")
+            var remaining = MAX_DEX_BYTES
+            val units = dex.map { entry ->
+                val bytes = readBounded(zip, entry, remaining)
+                remaining -= bytes.size
+                if (bytes.size < 8 || !bytes.copyOfRange(0, 4).contentEquals(byteArrayOf(0x64, 0x65, 0x78, 0x0a))) {
+                    throw ExtensionFormatException("invalid DEX header")
+                }
+                bytes
+            }`],
+  ['    private fun readManifest(zip: ZipFile, file: File): ExtensionManifest {',
+   `    private fun readBounded(zip: ZipFile, entry: ZipEntry, limit: Int): ByteArray {
+        if (entry.size !in 1..limit.toLong()) throw ExtensionFormatException("invalid extension entry size")
+        val bytes = zip.getInputStream(entry).use { it.readNBytes(entry.size.toInt() + 1) }
+        if (bytes.size.toLong() != entry.size) throw ExtensionFormatException("extension entry size mismatch")
+        return bytes
+    }
+
+    private fun readManifest(zip: ZipFile, file: File): ExtensionManifest {`],
+  ['        val text = zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }',
+   '        val text = readBounded(zip, entry, MAX_MANIFEST_BYTES).toString(Charsets.UTF_8)'],
+  ['import java.io.InputStream\n', ''],
+]);
+patch('android-extension-compat/src/host/BridgeCatalog.kt', 'ExtensionArchive.checkFileSize(source)', [
+  ['import com.harbor.capstan.ExtensionLoader', 'import com.harbor.capstan.ExtensionArchive\nimport com.harbor.capstan.ExtensionLoader'],
+  ['        if (!source.isFile) throw BridgeError(CODE_INSTALL_FAILED, "no file at $path")', '        ExtensionArchive.checkFileSize(source)'],
+]);
+for (const relative of ['src/lib/mutiny/live-web.ts', 'src/lib/mutiny/combined-addons.ts', 'src/lib/mutiny/addon-catalog-url.ts', 'src/themes/midnight/midnight-preset.ts', 'src/assets/ai-logos/keenable.png', 'src/lib/mutiny/openrouter-error.ts', 'src/lib/mutiny/theme-branding.ts', 'src/lib/mutiny/ai-services.ts', 'src/lib/mutiny/use-ai-models.ts', 'src/lib/mutiny/ai-provider-settings.tsx', 'src/lib/mutiny/local-video.ts', 'src/lib/mutiny/desktop-media-actions.tsx', 'src/lib/mutiny/cloudflare-manual-tab.tsx', 'src/lib/mutiny/interface-polish.css']) {
   const file = path.join(root, relative);
   const data = fs.readFileSync(path.join(kit, relative));
   if (fs.existsSync(file) && !sameSourceContent(relative, fs.readFileSync(file), data)) throw Error(`Refusing to overwrite customized module: ${relative}`);

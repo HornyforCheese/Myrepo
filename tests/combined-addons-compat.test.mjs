@@ -11,12 +11,13 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 
 function fixture({ stremio, nuvio, fetchManifestAt, filterEnabled = addons => addons }) {
-  const state = { authKey: 'fixture', profile: 2 };
+  const state = { authKey: 'fixture', account: 'nuvio-user', profile: 2 };
   const imports = {
     '@/lib/auth': { readPrimaryStremioSession: () => ({ authKey: state.authKey }) },
     '@/lib/addons': { userAddons: stremio },
     '@/lib/addon-store': { fetchManifestAt, filterEnabled },
     '@/lib/nuvio/nuvio-client': {
+      getNuvioAccountId: () => state.account,
       isNuvioSignedIn: () => state.profile !== null,
       loadNuvioState: () => ({ activeProfileIndex: state.profile }),
     },
@@ -73,4 +74,16 @@ test('pending add-ons from a replaced Stremio session or Nuvio profile are disca
     },
   });
   assert.deepEqual(await load(true), []);
+});
+
+test('replacing a Nuvio account discards previous sources even at the same profile index', async () => {
+  const { load, state } = fixture({
+    stremio: async () => [addon('stremio')],
+    nuvio: async () => [{ url: 'previous-account' }],
+    fetchManifestAt: async url => {
+      state.account = 'new-user';
+      return addon(url).manifest;
+    },
+  });
+  assert.deepEqual(urls(await load(true)), ['stremio']);
 });

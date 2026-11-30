@@ -64,7 +64,7 @@ test('combined mode respects the selected Nuvio slot, survives partial failure a
     '@/lib/auth': { readPrimaryStremioSession: () => ({ authKey: 'fixture-key' }) },
     '@/lib/addons': { userAddons: async () => { throw Error('Account unavailable'); } },
     '@/lib/addon-store': { fetchManifestAt: async url => ({ id: url, name: 'Fixture' }), filterEnabled: values => values },
-    '@/lib/nuvio/nuvio-client': { isNuvioSignedIn: () => true, loadNuvioState: () => ({ activeProfileIndex: 3 }) },
+    '@/lib/nuvio/nuvio-client': { getNuvioAccountId: () => 'fixture-user', isNuvioSignedIn: () => true, loadNuvioState: () => ({ activeProfileIndex: 3 }) },
     '@/lib/nuvio/nuvio-sync': { pullAddonsFromNuvio: async id => { selected = id; return [{ url: 'https://example.org/manifest.json' }, { url: 'https://example.org/manifest.json' }]; } },
   });
   const addons = await combinedAccountAddons(true);

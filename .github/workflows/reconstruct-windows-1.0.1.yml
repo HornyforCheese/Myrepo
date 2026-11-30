@@ -128,6 +128,7 @@ jobs:
         shell: pwsh
         run: |
           $env:TYPESCRIPT_LIB = (Resolve-Path 'windows-src/node_modules/typescript').Path
+          $env:MUTINY_WINDOWS_SOURCE = (Resolve-Path 'windows-src').Path
           node tests/run-tests.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Player routing regression tests failed' }
           node --test tests/*-compat.test.mjs
@@ -212,6 +213,19 @@ jobs:
         working-directory: windows-src
         shell: pwsh
         run: pnpm run setup
+
+      - name: Test CloudStream archive validation
+        working-directory: windows-src
+        shell: pwsh
+        run: |
+          $libs = @(Get-ChildItem 'android-extension-compat/libs' -Filter '*.jar' | ForEach-Object FullName)
+          $classpath = (@((Resolve-Path 'android-extension-compat/out/capstan.jar').Path) + $libs) -join [IO.Path]::PathSeparator
+          $testJar = Join-Path $env:RUNNER_TEMP 'mutiny-archive-test.jar'
+          java -cp 'android-extension-compat/tools/*' org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -jvm-target 17 -classpath $classpath -d $testJar ../tests/WindowsExtensionArchiveTest.kt
+          if ($LASTEXITCODE -ne 0) { throw 'CloudStream archive tests did not compile' }
+          $testClasspath = $testJar + [IO.Path]::PathSeparator + $classpath
+          java -cp $testClasspath WindowsExtensionArchiveTestKt
+          if ($LASTEXITCODE -ne 0) { throw 'CloudStream archive validation failed' }
 
       - name: Build Windows 1.0.1 NSIS installer
         working-directory: windows-src
