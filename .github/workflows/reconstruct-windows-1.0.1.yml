@@ -106,6 +106,7 @@ jobs:
           Copy-Item 'src/lib/mutiny/pirate-avatar.css' 'windows-src/src/lib/mutiny/pirate-avatar.css' -Force
           Copy-Item 'src/lib/mutiny/ai-services.ts' 'windows-src/src/lib/mutiny/ai-services.ts' -Force
           Copy-Item 'src/lib/mutiny/ai-provider-settings.tsx' 'windows-src/src/lib/mutiny/ai-provider-settings.tsx' -Force
+          Copy-Item 'src/lib/mutiny/combined-addons.ts' 'windows-src/src/lib/mutiny/combined-addons.ts' -Force
           Copy-Item 'src/lib/settings/types.ts' 'windows-src/src/lib/settings/types.ts' -Force
           Copy-Item 'src/lib/settings/defaults.ts' 'windows-src/src/lib/settings/defaults.ts' -Force
           Copy-Item 'src/lib/settings/load.ts' 'windows-src/src/lib/settings/load.ts' -Force
