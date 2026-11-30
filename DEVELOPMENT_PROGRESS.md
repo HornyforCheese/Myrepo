@@ -4,6 +4,8 @@
 
 ## Ask AI follow-up — 2026-11-30
 
+Executed `tests/ask-ai-browser-check.mjs` against the actual MutinyDesktopActions component mounted in Chromium. PASS: failed-question retry repeats the exact failed question, cancellation re-enables input, close/reopen succeeds, switching to Titles Only clears stale retry state, and Chat-only control labels disappear. Service/settings/navigation dependencies are test fixtures; these checks do not certify live AI calls or full-app persistence. Source inspection confirms SettingsProvider persists the settings object through its standard profile store and backup includes settings storage keys; profile/restart/restore UI execution is still pending.
+
 Executed `tests/avatar-browser-check.mjs` in real Chromium: PASS for enable/disable, reduced-motion changes, scroll-out pause, scroll-in recovery and explicit visibility recovery. The test mounts the actual PirateAvatar React component; it does not certify the full application or Windows playback performance. An image-editing candidate sprite sheet was generated and visually reviewed, then rejected because pixels and character details changed outside the permitted face regions. It is not bundled. Live provider tests remain blocked by missing test credentials; no token or credential values were searched or printed.
 
 Titles Only now starts independent requests, hides conversation role labels and web-reference links, and uses Search titles/Clear results/Retry search controls. Changing modes clears failed-request state, partial text and drafts. Clearing results also clears failed requests. Reduced-motion preferences now disable timer-driven blinking and react to preference changes at runtime.
