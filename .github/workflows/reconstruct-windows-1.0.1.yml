@@ -35,6 +35,9 @@ env:
 
 jobs:
   reconstruct-and-build:
+    permissions:
+      actions: read
+      contents: write
     if: ${{ !inputs.publish_existing }}
     runs-on: windows-2022
     timeout-minutes: 110
@@ -151,6 +154,10 @@ jobs:
         shell: pwsh
         run: pnpm run typecheck
 
+      - name: Configure Mutiny signed updates
+        shell: pwsh
+        run: node tools/configure-mutiny-updater.mjs windows-src
+
       - name: Archive complete customized Windows source
         shell: pwsh
         run: |
@@ -235,6 +242,27 @@ jobs:
           name: mutiny-media-windows-update-zip
           path: MutinyMedia-Windows-update.zip
           if-no-files-found: error
+
+      - name: Publish signed Mutiny testing update
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: HornyforCheese/Myrepo
+        run: |
+          $exe = @(Get-ChildItem 'windows-src/src-tauri/target/release/bundle/nsis' -Filter '*.exe' -File)
+          if ($exe.Count -ne 1) { throw 'Expected exactly one signed installer' }
+          $signature = "$($exe[0].FullName).sig"
+          if (!(Test-Path $signature)) { throw 'Signed updater artifact missing; refusing to publish' }
+          Copy-Item $exe[0].FullName 'MutinyMedia-update.exe'
+          $version = (Get-Content 'windows-src/package.json' -Raw | ConvertFrom-Json).version
+          @{ version=$version; notes='Mutiny Media Windows testing update'; pub_date=[DateTime]::UtcNow.ToString('o'); platforms=@{ 'windows-x86_64'=@{ signature=(Get-Content $signature -Raw).Trim(); url='https://github.com/HornyforCheese/Myrepo/releases/download/windows-updates/MutinyMedia-update.exe' } } } | ConvertTo-Json -Depth 5 | Set-Content 'latest.json' -Encoding utf8NoBOM
+          gh release view windows-updates *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-updates --target '${{ github.sha }}' --prerelease --title 'Mutiny Media Windows testing updates' --notes 'Signed testing updates. First migration from 1.0.1 requires installing this build; later higher versions can update in-app.'
+            if ($LASTEXITCODE -ne 0) { throw 'Update release creation failed' }
+          }
+          gh release upload windows-updates MutinyMedia-update.exe MutinyMedia-Windows-update.zip latest.json --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Update release publication failed' }
 
       - name: Upload rebuilt Windows installer
         uses: actions/upload-artifact@v4

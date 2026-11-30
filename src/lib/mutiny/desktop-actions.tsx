@@ -8,7 +8,6 @@ import {
   AI_SERVICES,
   aiCompletion,
   defaultServiceModel,
-  type AiService,
 } from "@/lib/mutiny/ai-services";
 import { useAiModels } from "@/lib/mutiny/use-ai-models";
 import { AiResultList } from "@/components/search/ai-search/ai-result-list";
@@ -95,7 +94,7 @@ function RecommendationChat({
   onSettings: () => void;
 }) {
   const { settings, update } = useSettings();
-  const { models, status, error: catalogError, refresh } = useAiModels(settings.aiSearchProvider);
+  const { models, status, error: catalogError } = useAiModels(settings.aiSearchProvider);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
@@ -119,7 +118,6 @@ function RecommendationChat({
   );
   const [mode, setMode] = useState<"titles" | "chat" | null>(null);
   useEffect(() => { setFailedRequest(null); setPartialAnswer(""); setDraft(""); }, [mode]);
-  const [editingKey, setEditingKey] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const pending = useRef<AbortController | null>(null);
@@ -148,17 +146,7 @@ function RecommendationChat({
   useEffect(() => () => pending.current?.abort(), []);
 
   function closeChat() {
-    setEditingKey(false);
     onClose();
-  }
-
-  function saveKey(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const value = new FormData(event.currentTarget).get("providerKey");
-    if (typeof value !== "string" || !value.trim()) return;
-    update({ [service.field]: value.trim() });
-    setEditingKey(false);
-    setError("");
   }
 
   async function send(event?: FormEvent<HTMLFormElement>, retry?: Message[]) {
@@ -282,65 +270,9 @@ function RecommendationChat({
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-edge p-4">
           <div>
             <h2 className="text-lg font-semibold">Ask Mutiny Media</h2>
-            <label className="mb-2 flex flex-col gap-1 text-sm text-ink-muted">
-              AI provider
-              <select
-                aria-label="AI provider"
-                value={settings.aiSearchProvider}
-                disabled={busy}
-                onChange={(event) => {
-                  const provider = event.target.value as AiService;
-                  update({
-                    aiSearchProvider: provider,
-                    aiSearchModel: defaultServiceModel(provider, DEFAULT_AI_MODEL),
-                  });
-                  setEditingKey(false);
-                  setError("");
-                }}
-                className="h-11 rounded-lg border border-edge bg-elevated px-2 text-ink"
-              >
-                {Object.entries(AI_SERVICES).map(([id, config]) => (
-                  <option key={id} value={id}>
-                    {config.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm text-ink-muted">
-              Free / free-tier model
-              <select
-                aria-label="Free model"
-                value={modelId}
-                disabled={busy || status !== "ready"}
-                onChange={(event) => {
-                  if (models.some((entry) => entry.id === event.target.value))
-                    update({
-                      aiSearchModel: event.target.value,
-                      aiSearchProvider: settings.aiSearchProvider,
-                    });
-                }}
-                className="h-11 max-w-full rounded-lg border border-edge bg-elevated px-2 text-ink"
-              >
-                {!model && <option value={modelId}>{modelId} (unavailable)</option>}
-                {models.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.label}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
           <div className="flex flex-wrap gap-2">
-            {key && !editingKey && (
-              <button
-                type="button"
-                className={actionStyle}
-                disabled={busy}
-                onClick={() => setEditingKey(true)}
-              >
-                Change API key
-              </button>
-            )}
+            <button type="button" className={actionStyle} onClick={onSettings}>AI settings</button>
             <button type="button" className={actionStyle} onClick={closeChat}>
               Close
             </button>
@@ -356,16 +288,6 @@ function RecommendationChat({
             Selected model {modelId} is unavailable in the free catalogue. Choose another free
             model.
           </p>
-        )}
-        {settings.aiSearchProvider === "openrouter" && (
-          <button
-            type="button"
-            className={actionStyle}
-            onClick={refresh}
-            disabled={busy || status === "loading"}
-          >
-            Refresh free models
-          </button>
         )}
         <div ref={scroll} role="log" aria-live="polite" className="min-h-36 overflow-y-auto p-4">
           {mode !== null && (
@@ -498,34 +420,8 @@ function RecommendationChat({
               AI settings
             </button>
           </p>
-          {open && (!key || editingKey) ? (
-            <form className="flex flex-wrap items-end gap-2" onSubmit={saveKey}>
-              <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm">
-                {service.label} API key
-                <input
-                  type="password"
-                  key={settings.aiSearchProvider}
-                  name="providerKey"
-                  autoComplete="off"
-                  spellCheck={false}
-                  required
-                  placeholder={service.placeholder}
-                  className="w-full rounded-lg border border-edge bg-elevated px-3 py-2 text-ink"
-                />
-              </label>
-              <button type="submit" className={actionStyle}>
-                Save key
-              </button>
-              {key ? (
-                <button type="button" className={actionStyle} onClick={() => setEditingKey(false)}>
-                  Cancel
-                </button>
-              ) : (
-                <button type="button" className={actionStyle} onClick={onSettings}>
-                  Open Settings
-                </button>
-              )}
-            </form>
+          {open && !key ? (
+            <button type="button" className={actionStyle} onClick={onSettings}>Configure {service.label} in AI settings</button>
           ) : (
             <form className="flex flex-wrap items-center gap-2" onSubmit={send}>
               {!model && (

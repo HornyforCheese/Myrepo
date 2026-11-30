@@ -2,6 +2,14 @@
 
 ## Scope
 
+## Settings and updater follow-up
+
+Provider, model, key-entry and model-refresh controls were removed from Ask AI; existing Settings > AI Search owns these controls. Ask AI retains settings navigation and a setup link when a key is missing. Actual Chromium interaction checks and player routing regressions pass after the move.
+
+The signed-updater build configuration now embeds Mutiny's generated public verification key, enables updater artifacts, sets package/Tauri/Cargo version to 1.1.0-beta.1 after the 1.0.1 migration checks, and points to the dedicated windows-updates release feed. Publication requires a matching installer signature and a successful build. The feed, signed installer and ZIP are uploaded together after success; no successful publication for this revision is claimed yet. Existing 1.0.1 installations need one manual migration to this build because they lack the endpoint/key.
+
+Actual Chromium video measurement using the W3C Sintel trailer: four seconds with animation disabled decoded 96 frames with zero dropped frames (3.980 seconds advanced); four seconds animated decoded 96 frames with zero drops (4.000 seconds advanced). This establishes uninterrupted browser playback for those short samples, not Windows/mpv performance or long-duration stability. Anime is already adjacent to Movies/Shows in current desktop navigation.
+
 ## Ask AI follow-up — 2026-11-30
 
 Live OpenRouter/Groq/Gemini verification is explicitly deferred to user testing: user will add credentials then. Windows builds failed at the deleted nanojson release URL. The build now uses the same pinned e9d656d revision from TeamNewPipe's JitPack endpoint, SHA-256 `7e3743401a5f4e2330f4d5f95f0f7a7772f518158e67e9cce432b1e2f2e33643`; archive inspection confirmed `com.grack.nanojson` classes and Java 8 build provenance. Both staging and the dependency resolver use that endpoint/digest. This is a newly pinned upstream artifact, not a byte-identical copy of the deleted repackaged JAR.

@@ -26,7 +26,10 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
 try{
  const page=await browser.newPage();await page.goto(`http://127.0.0.1:${server.address().port}`);
- await page.getByRole('button',{name:'Ask AI',exact:true}).click();await page.getByRole('button',{name:/Chat\s*Discuss/}).click();
+ await page.getByRole('button',{name:'Ask AI',exact:true}).click();
+ assert.equal(await page.getByRole('combobox',{name:'AI provider',exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Change API key',exact:true}).count(),0);
+ await page.getByRole('button',{name:/Chat\s*Discuss/}).click();
  await page.evaluate(()=>window.fail=true);await page.getByRole('textbox',{name:'Message',exact:true}).fill('failed question');await page.getByRole('button',{name:'Send',exact:true}).click();await page.getByRole('alert').filter({hasText:'fixture failure'}).waitFor();
  await page.getByRole('button',{name:'Retry response',exact:true}).click();await page.getByRole('button',{name:'Copy response',exact:true}).waitFor();assert.deepEqual(await page.evaluate(()=>window.calls),['failed question','failed question']);
  await page.evaluate(()=>window.hold=true);await page.getByRole('textbox',{name:'Message',exact:true}).fill('cancel me');await page.getByRole('button',{name:'Send',exact:true}).click();await page.getByRole('button',{name:'Stop generation'}).click();await page.getByRole('textbox',{name:'Message',exact:true}).isEnabled().then(x=>assert.ok(x));

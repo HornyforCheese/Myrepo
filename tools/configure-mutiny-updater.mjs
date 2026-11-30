@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const root=path.resolve(process.argv[2]);
+const configPath=path.join(root,'src-tauri/tauri.conf.json');
+const config=JSON.parse(fs.readFileSync(configPath,'utf8'));
+const version='1.1.0-beta.1';
+config.version=version;
+const packagePath=path.join(root,'package.json');
+const pkg=JSON.parse(fs.readFileSync(packagePath,'utf8'));pkg.version=version;
+fs.writeFileSync(packagePath,JSON.stringify(pkg,null,2)+'\n');
+const cargoPath=path.join(root,'src-tauri/Cargo.toml');
+const cargo=fs.readFileSync(cargoPath,'utf8');
+fs.writeFileSync(cargoPath,cargo.replace(/^(version\s*=\s*)"1\.0\.1"/m,`$1"${version}"`));
+const publicKey='dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ1QTNBMzE2QTFEMjBGMjQKUldRa0Q5S2hGcU9qUlhIbk5USjRHY2Z6UGQ0T1ZTUlNxWG9LeTBFTXRTUUFhd1IvS0pTMmVrNSsK';
+config.plugins.updater={...config.plugins.updater,endpoints:['https://github.com/HornyforCheese/Myrepo/releases/download/windows-updates/latest.json'],pubkey:publicKey};
+config.bundle.createUpdaterArtifacts=true;
+fs.writeFileSync(configPath,JSON.stringify(config,null,2)+'\n');
+console.log('Configured Mutiny signed update endpoint; release feed must be published before update checks can succeed.');
