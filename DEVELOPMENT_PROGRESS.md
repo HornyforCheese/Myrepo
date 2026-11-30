@@ -2,6 +2,10 @@
 
 ## Scope
 
+## Ask AI internet search
+
+Added a saved web-search control inside Ask AI using the existing aiWebSearch setting and Jina/Keenable integration. All selected model providers receive actual returned search evidence. Removed the premature 4.5-second race that silently discarded slow search results. Search status distinguishes sources found, no results and unavailable search; Chat receives dated evidence/citation instructions and a no-web-evidence instruction when search fails. Existing clickable references remain in Chat. Chromium Ask AI interaction tests and 13 AI/web compatibility tests pass; live model calls remain deferred until the user supplies their keys during testing.
+
 ## Settings and updater follow-up
 
 Provider, model, key-entry and model-refresh controls were removed from Ask AI; existing Settings > AI Search owns these controls. Ask AI retains settings navigation and a setup link when a key is missing. Actual Chromium interaction checks and player routing regressions pass after the move.
