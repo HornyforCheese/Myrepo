@@ -14,6 +14,13 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const config = JSON.parse(fs.readFileSync(path.join(root, 'src-tauri/tauri.conf.json'), 'utf8'));
 if (pkg.name !== 'mutiny-media' || pkg.version !== '1.0.1' || config.identifier !== 'app.mutiny.media') throw Error('Expected customized Windows 1.0.1');
 const writes = new Map();
+{
+  const file = path.join(root, 'android-extension-compat/tools/deps.sh');
+  const before = fs.readFileSync(file, 'utf8');
+  const after = before.replace(/https:\/\/github\.com\/(?:Harborofficial\/Harbor|compassstremio\/Compass)\/releases\/download\/nanojson-e9d656d\/nanojson-e9d656d.jar/g, 'https://jitpack.io/com/github/TeamNewPipe/nanojson/e9d656d/nanojson-e9d656d.jar')
+    .replaceAll('d495881a322b3c72e5d43284afd7d7021520028ca8b7c6ba861e3fd8d90614d5', '7e3743401a5f4e2330f4d5f95f0f7a7772f518158e67e9cce432b1e2f2e33643');
+  if (after !== before) writes.set(file, after);
+}
 for (const relative of ['src/chrome/sidebar.tsx', 'src/chrome/dracula-sidebar.tsx', 'src/components/onboarding/welcome-step.tsx', 'src/components/onboarding/splash-step.tsx', 'src/components/error-view.tsx']) {
   const file = path.join(root, relative);
   const before = fs.readFileSync(file, 'utf8');

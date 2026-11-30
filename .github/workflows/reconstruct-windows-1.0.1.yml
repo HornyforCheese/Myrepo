@@ -193,9 +193,9 @@ jobs:
           $target = 'windows-src/android-extension-compat/libs/nanojson-e9d656d.jar'
           New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
           Invoke-WebRequest `
-            -Uri 'https://github.com/compassstremio/Compass/releases/download/nanojson-e9d656d/nanojson-e9d656d.jar' `
+            -Uri 'https://jitpack.io/com/github/TeamNewPipe/nanojson/e9d656d/nanojson-e9d656d.jar' `
             -OutFile $target
-          $expected = 'd495881a322b3c72e5d43284afd7d7021520028ca8b7c6ba861e3fd8d90614d5'
+          $expected = '7e3743401a5f4e2330f4d5f95f0f7a7772f518158e67e9cce432b1e2f2e33643'
           $actual = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw "nanojson digest mismatch: $actual" }
 
